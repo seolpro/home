@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     $today = new DateTimeImmutable('today');
 
-    if (!in_array($selectedMarket, ['쿠팡', '네이버', '컬리', '기타'], true)
+    if (!in_array($selectedMarket, ['공유차 이용자','쿠팡배송원', '네이버배송', '컬리배송', '기타'], true)
         || mb_strlen($market) < 1 || mb_strlen($market) > 80) {
         $error = '온라인마켓을 확인해 주세요. 기타 선택 시 마켓명을 입력해야 합니다.';
     } elseif (!$d || $d->format('Y-m-d') !== $date || $d < $today || $d > $today->modify('+60 days')) {
@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-layout_start('🅿️배송 차량 사전 출입 주차등록 요청');
+layout_start('🅿️사전 출입 주차등록 요청');
 
 
 echo '<div style="
@@ -85,22 +85,22 @@ if ($success) {
     echo '<a class="btn" href="' . h(url('index.php?key=' . $token)) . '">➕ 추가 요청</a></section>';
 } else {
     echo '<section class="card">';
-    echo '<p class="muted">배송기사는 아래 정보를 입력해 주세요. 실제 출입 승인은 입주자 또는 관리사무소에서 처리합니다.</p>';
+    echo '<p class="muted">방문자는 아래 정보를 입력해 주세요. 실제 출입 승인은 입주자가 등록 처리합니다.</p>';
     echo '<p>등록 요청 대상: <b>' . h($r['label']) . '</b></p>';
     if ($error) echo '<p class="error">' . h($error) . '</p>';
 
     echo '<form method="post">';
     echo '<input type="hidden" name="csrf" value="' . h(csrf()) . '">';
     echo '<input type="hidden" name="key" value="' . h($token) . '">';
-    echo '<label for="market">🛒온라인마켓 *</label>';
+    echo '<label for="market">🅿️방문자 *</label>';
     echo '<select name="market" id="market" required><option value="">선택</option>';
-    $markets = ['쿠팡' => '쿠팡', '네이버' => '네이버', '컬리' => '컬리', '기타' => '기타(직접입력)'];
+    $markets = ['공유차 이용자' => '공유차 이용자','쿠팡배송원' => '쿠팡배송원', '네이버배송' => '네이버배송', '컬리배송' => '컬리배송', '기타' => '기타(직접입력)'];
     foreach ($markets as $value => $label) {
         echo '<option value="' . h($value) . '"' . (post('market') === $value ? ' selected' : '') . '>' . h($label) . '</option>';
     }
     echo '</select>';
     echo '<div id="otherWrap" style="display:none">';
-    echo '<label for="other">기타 마켓명 *</label>';
+    echo '<label for="other">기타 방문자 *</label>';
     echo '<input name="other_market" id="other" maxlength="80" value="' . h(post('other_market')) . '" placeholder="예: 기타 배송업체명">';
     echo '</div>';
     echo '<label for="visit_date">📆방문(배송)예정일 *</label>';
