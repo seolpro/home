@@ -58,7 +58,7 @@
       border:1px solid var(--bd);
       border-radius: 14px;
       padding: 12px 12px;
-      min-height: 110px;
+      min-height: 180px;
       resize: vertical;
     }
     .btn-soft{
@@ -83,6 +83,7 @@
           </div>
           <div class="muted mt-1">테마 선택 → “복사하기” → 상담톡에 붙여넣기</div>
         </div>
+
       </div>
     </div>
   </div>
@@ -320,6 +321,9 @@ document.getElementById("copyBtn").addEventListener("click", () => {
      // =========================
     // 상태/유틸
     // =========================
+    const FAQ_URL = "https://seolpro.github.io/home/app/towncar_faq.html";
+    const FAQ_TEXT = "\n\n❓ 차량 이용 Q&A (자주 묻는 질문)\n🔗 " + FAQ_URL;
+
     const state = { theme:"전체", q:"" };
 
     function themes(){
@@ -405,7 +409,7 @@ document.getElementById("copyBtn").addEventListener("click", () => {
               </button>
             </div>
           </div>
-          <textarea class="template w-100" data-ta="${idx}" readonly>${t.body}</textarea>
+          <textarea class="template w-100" data-ta="${idx}" readonly>${t.body}${FAQ_TEXT}</textarea>
         </div>
       `).join("");
 
