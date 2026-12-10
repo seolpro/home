@@ -21,6 +21,14 @@ try {
   $st=$pdo->prepare($sql);$st->execute([$paid,$memo,$paid,$id]);
   $pdo->commit();
   $_SESSION['apple_flash']=$paid?'입금확인 및 관리자 메모를 저장했습니다.':'미입금 상태 및 관리자 메모를 저장했습니다.';
+ }elseif($action==='manual_shipping'){
+  $pdo->beginTransaction();
+  $st=$pdo->prepare('SELECT status FROM apple_orders WHERE id=? FOR UPDATE');$st->execute([$id]);$order=$st->fetch(PDO::FETCH_ASSOC);
+  if(!$order)throw new RuntimeException('주문을 찾을 수 없습니다.');
+  if($order['status']!=='received')throw new RuntimeException('배송대기 주문만 수동 배송완료 처리할 수 있습니다.');
+  $st=$pdo->prepare('UPDATE apple_orders SET status=?,tracking_no=NULL,shipped_at=NOW() WHERE id=?');$st->execute(['shipped',$id]);
+  $pdo->commit();
+  $_SESSION['apple_flash']='배송완료 처리했습니다. 배송 알림톡은 발송하지 않았습니다.';
  }elseif($action==='shipping'){
   $status=(string)($_POST['status']??'');
   if(!in_array($status,['received','shipped'],true))throw new RuntimeException('잘못된 배송상태 요청');
