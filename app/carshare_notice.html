@@ -68,7 +68,30 @@
     }
     .btn-soft:hover{ background: rgba(255,255,255,.10); }
     .muted{ color: var(--muted); }
-    .sticky-tools{ position: sticky; top: 0; z-index: 30; }
+     .sticky-tools{ position: static; }
+    .template-card { min-width:0; }
+    textarea.template { display:block; overflow:hidden; resize:none; font-size:16px; line-height:1.6; min-height:100px; }
+    .copy-action { background:#2563eb; color:white; border:1px solid #2563eb; }
+    .copy-action:hover,.copy-action:focus { background:#1d4ed8; color:white; }
+    #themeSelect { background-color:#17243a; color:#eaf2ff; border-color:var(--bd); min-height:48px; font-size:16px; }
+    #q { font-size:16px; }
+    .toast-container { pointer-events:none; }
+    @media(max-width:767.98px){
+      .hero { padding-block:16px!important; backdrop-filter:none; }
+      .hero h1 { font-size:1.15rem; }
+      .container.py-4 { padding-block:12px!important; }
+      .sticky-tools { margin-bottom:12px!important; }
+      #chips { display:none!important; }
+      .template-card { display:flex; flex-direction:column; gap:12px; }
+      .template-header { display:contents!important; }
+      .template-heading { order:0; }
+      .template-card textarea { order:1; }
+      .template-actions { order:2; width:100%; }
+      .template-actions button { min-height:48px; touch-action:manipulation; }
+      .template-actions .copy-action { flex:1; }
+      .template-actions [data-select] { min-width:88px; }
+      .toast-container { bottom:env(safe-area-inset-bottom, 0px)!important; }
+    }
   </style>
 </head>
 
@@ -106,6 +129,7 @@
 
         <div class="col-12 col-lg-7">
           <label class="form-label fw-bold mb-1">테마</label>
+          <select id="themeSelect" class="form-select d-md-none" aria-label="테마 선택"></select>
           <div id="chips" class="d-flex flex-wrap gap-2"></div>
         </div>
       </div>
@@ -114,7 +138,7 @@
     <div id="list" class="d-grid gap-3"></div>
 
     <div class="muted text-center small mt-4 mb-2">
-      ※ 복사가 안 되면 “선택” 버튼으로 전체 선택 후 Ctrl+C로 복사하세요.
+      ※ 복사가 안 되면 “선택” 버튼으로 전체 선택 후 기기의 복사 메뉴 또는 Ctrl+C로 복사하세요.
     </div>
   </div>
 
@@ -161,7 +185,7 @@ async function copyImage(url){
   alert("✅ 이미지가 복사됐어요! 카톡/문서에 붙여넣기 해보세요.");
 }
 
-document.getElementById("copyBtn").addEventListener("click", () => {
+document.getElementById("copyBtn")?.addEventListener("click", () => {
   const url = document.getElementById("guideImg").src;
   copyImage(url);
 });
@@ -361,6 +385,9 @@ document.getElementById("copyBtn").addEventListener("click", () => {
 
     function renderChips(){
       const el = document.getElementById("chips");
+      const select = document.getElementById("themeSelect");
+      select.replaceChildren(...themes().map(th => new Option(th, th)));
+      select.value = state.theme;
       el.innerHTML = "";
       themes().forEach(th => {
         const b = document.createElement("div");
@@ -394,14 +421,14 @@ document.getElementById("copyBtn").addEventListener("click", () => {
       }
 
       el.innerHTML = filtered.map((t, idx) => `
-        <div class="cardx p-3 p-md-4">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-            <div>
+        <div class="cardx p-3 p-md-4 template-card">
+          <div class="template-header d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="template-heading">
               <div class="muted small mb-1"><i class="bi bi-tag"></i> ${t.theme}</div>
               <div class="fw-bold">${t.title}</div>
             </div>
-            <div class="d-flex gap-2">
-              <button class="btn btn-soft rounded-pill" data-copy="${idx}">
+            <div class="d-flex gap-2 template-actions">
+              <button class="btn copy-action rounded-pill" data-copy="${idx}">
                 <i class="bi bi-clipboard"></i> 복사하기
               </button>
               <button class="btn btn-soft rounded-pill" data-select="${idx}">
@@ -413,12 +440,13 @@ document.getElementById("copyBtn").addEventListener("click", () => {
         </div>
       `).join("");
 
+      fitTemplates();
       el.querySelectorAll("[data-copy]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const i = parseInt(btn.getAttribute("data-copy"), 10);
           const ta = el.querySelector(`[data-ta="${i}"]`);
           const ok = await copyText(ta.value);
-          toast(ok ? "복사되었습니다 ✅" : "복사 실패 🥲 (선택 후 Ctrl+C로 복사해주세요)");
+          toast(ok ? "복사되었습니다 ✅" : "복사 실패 🥲 (선택 후 기기의 복사 메뉴 또는 Ctrl+C를 이용해주세요)");
         });
       });
 
@@ -429,11 +457,21 @@ document.getElementById("copyBtn").addEventListener("click", () => {
           ta.focus();
           ta.select();
           ta.setSelectionRange(0, ta.value.length);
-          toast("선택되었습니다. Ctrl+C로 복사 가능해요 😊");
+          toast("선택되었습니다. 기기의 복사 메뉴 또는 Ctrl+C를 이용하세요 😊");
         });
       });
     }
 
+    function fitTemplates(){
+      document.querySelectorAll('textarea.template').forEach(ta => {
+        ta.style.height = 'auto';
+        ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight + 2) + 'px';
+      });
+    }
+    window.addEventListener('resize', fitTemplates);
+    document.getElementById('themeSelect').addEventListener('change', e => {
+      state.theme = e.target.value; renderChips(); renderList();
+    });
     // 검색
     const q = document.getElementById("q");
     q.addEventListener("input", () => { state.q = q.value || ""; renderList(); });
