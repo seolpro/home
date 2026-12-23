@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(common|logic|message|xlsx)\.php$">
+  Require all denied
+</FilesMatch>
