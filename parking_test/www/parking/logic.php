@@ -89,7 +89,7 @@ function restriction_action(int $id,string $act,int $uid):void{
   if($n<(int)$r['threshold_at_approval'])throw new RuntimeException('현재 기준 미달: 승인취소 후 재검토');
   $start=date('Y-m-d H:i:s');$end=date('Y-m-d H:i:s',time()+(int)$r['duration_days']*86400);
   q("UPDATE park_restrictions SET state='active',starts_at=?,ends_at=?,gate_by=? WHERE id=?",[$start,$end,$uid,$id]);
-  enqueue('restriction:'.$id,'restriction',$p,"[차량출입 제한 확정 안내]\n차량번호 : $p\n제한기간 : $start ~ $end\n제한사유 : 주차위반 누적\n주차관리규정에 따라 위 기간 동안 해당 차량의 출입이 제한됨을 안내드립니다.\n관리사무소 드림");
+  enqueue('restriction:'.$id,'restriction',$p,restriction_body($p,$n,$start,$end));
  }elseif($act==='release'&&in_array($r['state'],['active','release_due'],true)){
   $now=date('Y-m-d H:i:s');q("UPDATE park_restrictions SET state='released',released_at=?,release_by=? WHERE id=?",[$now,$uid,$id]);enqueue('release:'.$id,'release',$p,"[차량출입 제한 해제 안내]\n차량번호 : $p\n해제일시 : $now\n해당 차량의 출입제한이 해제되었습니다.\n주차관리규정을 준수하여 주시기 바랍니다.\n관리사무소 드림");refresh_candidate($p,$s);
  }elseif($act==='cancel'&&$r['state']==='approved'){

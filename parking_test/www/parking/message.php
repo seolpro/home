@@ -5,6 +5,10 @@ function enqueue(string $event,string $kind,string $plate,string $body):void{
  $v=one('SELECT phone FROM park_vehicles WHERE plate=? AND active=1',[$plate]);$tel=$v['phone']??'';
  q("INSERT IGNORE INTO park_message_logs(event_key,kind,plate,phone,body,refkey,state) VALUES(?,?,?,?,?,?,?)",[$event,$kind,$plate,$tel,$body,bin2hex(random_bytes(16)),$tel?'queued':'skipped']);
 }
+// Four variables in the approved owner restriction template. Preserve actual activation times.
+function restriction_body(string $plate,int $count,string $start,string $end):string{
+ return "[주차규정 위반에 따른 차량출입 제한 안내]\n\n귀하의 차량은 아파트 주차관리규정에 따른 주차 위반의 누적으로 차량출입이 제한 되었음을 안내드립니다.\n\n• 차량번호 : $plate\n• 누적 위반횟수 : {$count}회\n• 출입제한 시작일 : $start\n• 출입제한 종료일 : $end\n\n입주민의 쾌적하고 질서있는 주차 환경 조성을 위한 불가피한 조치이오니 협조하여 주시기 바랍니다.\n\n- 능동역센트럴경남아너스빌 관리사무소 -";
+}
 function violation_body(array $v,array $s,string $token):string{
  return "[주차위반 단속 안내]\n차량번호 : {$v['plate']}\n단속일시 : {$v['occurred_at']}\n위반장소 : {$v['location_name']}\n위반내용 : {$v['type_name']}\n누적횟수 : {$v['count_at_registration']}회 / {$s['threshold_count']}회 (최근 {$s['period_days']}일)\n주차관리규정을 준수하여 주시기 바랍니다. 반복 위반 시 차량출입이 제한될 수 있습니다.\n단속내역 및 현장사진 확인 : ".url_for_token($token)."\n관리사무소 드림";
 }
@@ -58,7 +62,7 @@ function ppurio_vars(array $m,array $c):?array{
   'admin_appeal'=>'~\A\[주차위반 이의신청 접수 안내\]\n차량번호 : ([^\r\n]+)\n접수일시 : ([^\r\n]+)\n위반종류 : ([^\r\n]+)\n위반장소 : ([^\r\n]+)\n[^\r\n]+\n이의신청 관리 : [^\r\n]+\z~u',
   'violation'=>'~\A\[주차위반 단속 안내\]\n차량번호 : ([^\r\n]+)\n단속일시 : ([^\r\n]+)\n위반장소 : ([^\r\n]+)\n위반내용 : ([^\r\n]+)\n누적횟수 : ([0-9]+)회 / ([0-9]+)회 \(최근 ([0-9]+)일\)\n[^\r\n]*\n단속내역 및 현장사진 확인 : ([^\r\n]+)\n관리사무소 드림\z~u',
   'warning'=>'~\A\[차량출입 제한 사전경고\]\n차량번호 : ([^\r\n]+)\n누적횟수 : ([0-9]+)회 / ([0-9]+)회\n[^\r\n]*\n단속내역 확인 : ([^\r\n]+)\n관리사무소 드림\z~u',
-  'restriction'=>'~\A\[차량출입 제한 확정 안내\]\n차량번호 : ([^\r\n]+)\n제한기간 : ([^\r\n]+) ~ ([^\r\n]+)\n제한사유 : 주차위반 누적\n[^\r\n]*\n관리사무소 드림\z~u',
+  'restriction'=>'~\A\[주차규정 위반에 따른 차량출입 제한 안내\]\n\n[^\r\n]+\n\n• 차량번호 : ([^\r\n]+)\n• 누적 위반횟수 : ([0-9]+)회\n• 출입제한 시작일 : (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\n• 출입제한 종료일 : (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\n\n[^\r\n]+\n\n- 능동역센트럴경남아너스빌 관리사무소 -\z~u',
   'release'=>'~\A\[차량출입 제한 해제 안내\]\n차량번호 : ([^\r\n]+)\n해제일시 : ([^\r\n]+)\n[^\r\n]*\n[^\r\n]*\n관리사무소 드림\z~u',
  ];
  $kind=(string)$m['kind'];
@@ -76,6 +80,21 @@ function ppurio_vars(array $m,array $c):?array{
  $vars=[];for($i=1;$i<count($a);$i++)$vars['var'.$i]=(string)$a[$i];
  return $vars;
 }
+// A queued/rejected legacy restriction notice contained three variables. Recover
+// its missing count from the same active restriction, never from unrelated recent violations.
+function restriction_notice_record(array $m):?array{
+ if(!preg_match('/\Arestriction:([1-9][0-9]*)\z/',(string)$m['event_key'],$id))return null;
+ $r=one("SELECT * FROM park_restrictions WHERE id=? AND state='active' AND ends_at>NOW()",[(int)$id[1]]);
+ if(!$r||$r['plate']!==$m['plate'])return null;
+ $vars=ppurio_vars($m,[]);
+ if($vars!==null)return $vars['var3']===$r['starts_at']&&$vars['var4']===$r['ends_at']?$m:null;
+ $old='~\A\[차량출입 제한 확정 안내\]\n차량번호 : ([^\r\n]+)\n제한기간 : ([^\r\n]+) ~ ([^\r\n]+)\n제한사유 : 주차위반 누적\n[^\r\n]*\n관리사무소 드림\z~u';
+ if(preg_match($old,(string)$m['body'],$a)!==1||$a[1]!==$r['plate']||$a[2]!==$r['starts_at']||$a[3]!==$r['ends_at'])return null;
+ $n=(int)scalar("SELECT COUNT(*) FROM park_violations WHERE restriction_id=? AND state='valid'",[(int)$id[1]]);
+ if($n<(int)$r['threshold_at_approval'])return null;
+ $m['body']=restriction_body($r['plate'],$n,$r['starts_at'],$r['ends_at']);
+ return $m;
+}
 function ppurio_response_code($j,int $status,int $err):string{
  if(is_array($j)){
   $code=$j['code']??$j['resultCode']??$j['errorCode']??null;
@@ -87,7 +106,7 @@ function ppurio_response_code($j,int $status,int $err):string{
  }
  return 'HTTP_'.$status.'_CURL_'.$err;
 }
-function send_pending(int $limit=5,?string $eventPrefix=null):int{
+function send_pending(int $limit=5,?string $eventPrefix=null,bool $exactEvent=false):int{
  $c=biz_config();if(empty($c['enabled'])||!extension_loaded('curl'))return 0;
  if(($c['api_base']??'')!=='https://message.ppurio.com'||empty($c['account'])||empty($c['api_key']))return 0;
  $profile=trim((string)($c['sender_profile']??''));
@@ -96,12 +115,15 @@ function send_pending(int $limit=5,?string $eventPrefix=null):int{
  $from=preg_replace('/\D/','',(string)($c['from']??''));
  $sent=0;
  $sql="SELECT * FROM park_message_logs WHERE state='queued' AND created_at>=DATE_SUB(NOW(),INTERVAL 1 DAY)";
- $params=[];if($eventPrefix!==null){$sql.=" AND LEFT(event_key,CHAR_LENGTH(?))=?";$params=[$eventPrefix,$eventPrefix];}
+ $params=[];if($eventPrefix!==null){if($exactEvent){$sql.=" AND event_key=?";$params=[$eventPrefix];}else{$sql.=" AND LEFT(event_key,CHAR_LENGTH(?))=?";$params=[$eventPrefix,$eventPrefix];}}
  foreach(all($sql." ORDER BY id LIMIT ".max(1,min(50,$limit)),$params) as $m){
    $isAdminNotice=in_array($m['kind'],['admin_threshold','admin_appeal'],true);
-   $messageType=$isAdminNotice?'ALT':$ownerMessageType;
+   $messageType=($isAdminNotice||$m['kind']==='restriction')?'ALT':$ownerMessageType;
    $fallback=$isAdminNotice?false:$ownerFallback;
-   $code=$c['templates'][$m['kind']]??'';if(!$code)continue;
+   $code=trim((string)($c['templates'][$m['kind']]??''));if(!$code){
+    if($m['kind']==='restriction')q("UPDATE park_message_logs SET state='rejected',result_code='CONFIG_RESTRICTION_TEMPLATE_REQUIRED' WHERE id=? AND state='queued'",[$m['id']]);
+    continue;
+   }
    if(!str_starts_with($m['event_key'],'test:')&&$isAdminNotice){
     if(!admin_notice_still_valid($m)){q("UPDATE park_message_logs SET state='skipped',result_code='ADMIN_NOTICE_NO_LONGER_VALID' WHERE id=? AND state='queued'",[$m['id']]);continue;}
    }elseif(!str_starts_with($m['event_key'],'test:')){
@@ -115,6 +137,13 @@ function send_pending(int $limit=5,?string $eventPrefix=null):int{
     if(!in_array($messageType,['ALT','ALL','ALH','ALI'],true)){q("UPDATE park_message_logs SET state='rejected',result_code='CONFIG_MESSAGE_TYPE' WHERE id=?",[$m['id']]);continue;}
     if(mb_strlen((string)$c['account'],'UTF-8')>20||!is_string($code)||mb_strlen($code,'UTF-8')>100){q("UPDATE park_message_logs SET state='rejected',result_code='CONFIG_ACCOUNT_OR_TEMPLATE_LENGTH' WHERE id=?",[$m['id']]);continue;}
     if(!preg_match('/\A[0-9]{8,16}\z/',(string)$m['phone'])||!preg_match('/\A[a-f0-9]{32}\z/',(string)$m['refkey'])){q("UPDATE park_message_logs SET state='rejected',result_code='INVALID_TARGET_OR_REFKEY' WHERE id=?",[$m['id']]);continue;}
+    if($m['kind']==='restriction'&&!str_starts_with($m['event_key'],'test:')){
+     $valid=restriction_notice_record($m);
+     if($valid===null){q("UPDATE park_message_logs SET state='skipped',result_code='RESTRICTION_NO_LONGER_VALID_OR_INVALID_DATA' WHERE id=?",[$m['id']]);continue;}
+     if($valid['body']!==$m['body']){
+      $m=$valid;q('UPDATE park_message_logs SET body=? WHERE id=?',[$m['body'],$m['id']]);
+     }
+    }
     $vars=ppurio_vars($m,$c);
     if($vars===null){q("UPDATE park_message_logs SET state='rejected',result_code='TEMPLATE_VARIABLES_INVALID' WHERE id=?",[$m['id']]);continue;}
     $tooLong=false;foreach($vars as $var){if(mb_strlen($var,'UTF-8')>100){$tooLong=true;break;}}
