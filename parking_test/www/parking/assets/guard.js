@@ -4,7 +4,8 @@
  let images=[],firstBitmap=null,pending=false,version=0,processing=false,submitting=false;
  const gallery=document.querySelector('#gallery'),take=document.querySelector('#take-photo'),select=document.querySelector('#select-photo'),placeholder=document.querySelector('#photo-placeholder');
  const extras=Array.from(document.querySelectorAll('#extra1,#extra2'));
- let primary=null,evidence=null,ocrEngine='none',ocrOutcome='none',ocrCandidate='';
+ const extraGallery=document.querySelector('#extra-gallery'),extraTake=document.querySelector('#extra-take'),extraSelect=document.querySelector('#extra-select'),extraPreview=document.querySelector('#extra-preview'),extraStatus=document.querySelector('#extra-status'),extraRemove=document.querySelector('#extra-remove');
+ let primary=null,evidence=null,additional=null,ocrEngine='none',ocrOutcome='none',ocrCandidate='';
  const evidenceTake=document.querySelector('#evidence-take'),evidenceSelect=document.querySelector('#evidence-select'),evidenceGallery=document.querySelector('#evidence-gallery'),evidencePreview=document.querySelector('#evidence-preview'),evidencePlaceholder=document.querySelector('#evidence-placeholder'),photoStatus=document.querySelector('#photo-status');
  evidenceTake.addEventListener('click',()=>{if(!pending&&!processing&&!submitting){extras[0].value='';extras[0].click();}});
  evidenceSelect.addEventListener('click',()=>{if(!pending&&!processing&&!submitting){evidenceGallery.value='';evidenceGallery.click();}});
@@ -69,7 +70,7 @@
   return [...result];
  }
 
- function refreshButtons(){send.disabled=processing||submitting||pending||!evidence||images.length<2||!plate.value.trim();take.disabled=submitting||pending||processing;select.disabled=take.disabled;gallery.disabled=take.disabled;input.disabled=take.disabled;extras.forEach(el=>el.disabled=take.disabled);evidenceTake.disabled=take.disabled;evidenceSelect.disabled=take.disabled;evidenceGallery.disabled=take.disabled;}
+ function refreshButtons(){send.disabled=processing||submitting||pending||!evidence||images.length<2||!plate.value.trim();take.disabled=submitting||pending||processing;select.disabled=take.disabled;gallery.disabled=take.disabled;input.disabled=take.disabled;extras.forEach(el=>el.disabled=take.disabled);evidenceTake.disabled=take.disabled;evidenceSelect.disabled=take.disabled;evidenceGallery.disabled=take.disabled;extraTake.disabled=take.disabled;extraSelect.disabled=take.disabled;extraGallery.disabled=take.disabled;extraRemove.disabled=take.disabled;}
  function showStatus(message){status.hidden=false;status.textContent=message;}
  // Native capture keeps the successful mobile camera behavior. Gallery has no capture hint.
  take.addEventListener('click',()=>{if(!submitting&&!pending&&!processing){input.value='';input.click();}});
@@ -90,7 +91,24 @@
  }
  extras[0].addEventListener('change',()=>chooseEvidence(extras[0]));
  evidenceGallery.addEventListener('change',()=>chooseEvidence(evidenceGallery));
- extras[1].addEventListener('change',()=>{if(!submitting&&!pending&&!processing)onFiles(false);});
+ extraTake.addEventListener('click',()=>{if(!submitting&&!pending&&!processing){extras[1].value='';extras[1].click();}});
+ extraSelect.addEventListener('click',()=>{if(!submitting&&!pending&&!processing){extraGallery.value='';extraGallery.click();}});
+ function chooseAdditional(el){
+  if(submitting||pending||processing||!el.files.length)return; // cancelled picker preserves the existing extra photo
+  additional=el.files[0];(el===extras[1]?extraGallery:extras[1]).value='';
+  extraStatus.textContent='추가사진 선택됨 · '+additional.name;
+  extraPreview.hidden=true;extraPreview.removeAttribute('src');extraRemove.hidden=false;
+  onFiles(false); // optional evidence must not invoke OCR
+ }
+ extras[1].addEventListener('change',()=>chooseAdditional(extras[1]));
+ extraGallery.addEventListener('change',()=>chooseAdditional(extraGallery));
+ extraRemove.addEventListener('click',()=>{
+  if(submitting||pending||processing||!additional)return;
+  additional=null;extras[1].value='';extraGallery.value='';
+  extraPreview.hidden=true;extraPreview.removeAttribute('src');extraRemove.hidden=true;
+  extraStatus.textContent='추가 증거사진은 1장까지 등록할 수 있습니다.';
+  onFiles(false);
+ });
  const normalize=s=>s.replace(/[\s\-]/g,'');
  const pick=s=>normalize(s).match(/[가-힣]{0,4}\d{1,3}[가-힣]\d{4}/)?.[0]||'';
  async function bitmap(file){
@@ -103,14 +121,14 @@
   const ver=++version;processing=true;images=[];photoStatus.textContent='사진 처리 중…';
   if(primaryChanged){frame.hidden=true;firstBitmap?.close?.();firstBitmap=null;raw.value='';mode.value='manual';ocrEngine='none';ocrOutcome='none';ocrCandidate='';preview.hidden=true;preview.removeAttribute('src');placeholder.hidden=false;showStatus('번호판 사진 처리 중…');}
   refreshButtons();
-  const files=primary?[primary,...(evidence?[evidence]:[]),...(evidence?Array.from(extras[1].files||[]):[])]:[];
+  const files=primary?[primary,...(evidence?[evidence]:[]),...(evidence&&additional?[additional]:[])]:[];
   if(!files.length||files.length>3){processing=false;photoStatus.textContent='번호판 사진을 먼저 촬영하세요.';refreshButtons();return;}
   try{
    for(let i=0;i<files.length;i++){
     const im=i===0&&firstBitmap?firstBitmap:await bitmap(files[i]);if(ver!==version){if(im!==firstBitmap)im.close?.();return;}
     if(i===0){firstBitmap=im;const c=canvasOf(im,960);preview.src=c.toDataURL('image/jpeg',.8);preview.hidden=false;frame.hidden=false;placeholder.hidden=true;}
     if(i===1){evidencePreview.src=canvasOf(im,960).toDataURL('image/jpeg',.8);evidencePreview.hidden=false;evidencePlaceholder.hidden=true;evidenceTake.textContent='📷 다시 촬영';}
-    const b=await compress(im);if(ver!==version){if(i!==0)im.close?.();return;}images.push(b);if(i!==0)im.close?.();
+    const b=await compress(im);if(ver!==version){if(i!==0)im.close?.();return;}images.push(b);if(i===2){extraPreview.src=canvasOf(im,640).toDataURL('image/jpeg',.8);extraPreview.hidden=false;}if(i!==0)im.close?.();
    }
    photoStatus.textContent='사진 '+images.length+'장 · 압축 '+Math.round(images.reduce((n,b)=>n+b.size,0)/1000)+'KB'+(evidence?' · 필수사진 준비 완료':' · 위반현장 사진을 추가하세요.');
    processing=false;
