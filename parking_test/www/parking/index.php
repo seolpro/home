@@ -170,12 +170,40 @@ function parking_history_url(string $search,string $registration,int $page=1):st
  return 'index.php?'.http_build_query(['p'=>'history','q'=>$search,'registration'=>$registration,'page'=>$page]);
 }
 function row_start():void{echo '<div class="scroll"><table>';}
-?><!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($cfg['site_name'])?></title><link rel="stylesheet" href="assets/app.css?v=1.5.1-evidence-picker"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173951"></head><body>
+?><!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($cfg['site_name'])?></title><link rel="stylesheet" href="assets/app.css?v=1.5.1-evidence-picker"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#173951"><style>
+#parking-pilot{width:min(540px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #d7e4e9;border-radius:18px;background:white;color:#172d3c;box-shadow:0 18px 70px #122b4055;overflow:hidden}
+#parking-pilot:not([open]){display:none}
+#parking-pilot[open]{display:flex;flex-direction:column}
+#parking-pilot::backdrop{background:#142c40a6}
+#parking-pilot .pilot-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#173951;color:#fff;padding:20px 22px 18px;flex:none}
+#parking-pilot .pilot-tag{display:inline-block;background:#daf1ee;color:#08665f;border-radius:7px;padding:3px 9px;font-weight:700;font-size:12px;margin-bottom:8px}
+#parking-pilot h2{font-size:21px;line-height:1.35;margin:0;color:#fff;word-break:keep-all}
+#parking-pilot .pilot-x{background:#31566d;color:white;padding:5px;min-width:40px;min-height:40px;line-height:1;border-radius:9px;flex:none}
+#parking-pilot .pilot-content{padding:16px 22px 20px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#parking-pilot .pilot-content>p{margin:0 0 18px;color:#3b5568;font-size:14px;word-break:keep-all}
+#parking-pilot h3{font-size:16px;margin:0 0 10px}
+#parking-pilot .pilot-steps{list-style:none;margin:0;padding:0}
+#parking-pilot .pilot-steps li{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #e5edf0}
+#parking-pilot .pilot-steps li:first-child{padding-top:2px}
+#parking-pilot .pilot-steps li:last-child{border:none}
+#parking-pilot .pilot-step-no{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#e1f3ef;color:#08665f;font-weight:800;flex:none}
+#parking-pilot .pilot-steps p{color:#536b7a;font-size:13px;margin:3px 0 0;line-height:1.55;word-break:keep-all}
+#parking-pilot .pilot-note{background:#fff5e3;border:1px solid #fae3b9;color:#694a1c;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:13px}
+#parking-pilot .pilot-note ul{padding-left:18px;margin:5px 0 0}
+#parking-pilot .pilot-note li+li{margin-top:4px}
+#parking-pilot .pilot-footer{padding:12px 22px max(12px,env(safe-area-inset-bottom));border-top:1px solid #dce5ec;background:#fff;flex:none}
+#parking-pilot .pilot-hide{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:13px;font-weight:500;cursor:pointer}
+#parking-pilot .pilot-hide input{margin:0;width:17px;height:17px;accent-color:#0d766e}
+#parking-pilot .pilot-actions{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}
+#parking-pilot .pilot-actions>*{min-height:44px;text-align:center}
+@media(max-width:480px){#parking-pilot .pilot-heading{padding:15px 16px}#parking-pilot h2{font-size:19px}#parking-pilot .pilot-content{padding:13px 16px}#parking-pilot .pilot-footer{padding:10px 16px max(10px,env(safe-area-inset-bottom))}#parking-pilot .pilot-steps li{padding:9px 0}}
+</style>
+</head><body>
 <header><div><strong><?=e($cfg['site_name'])?></strong><?php if($u):?><small> · <?=e($u['name'])?> (<?=$admin?'관리자':'경비원'?>)</small><?php endif;?></div><?php if($u):?><?=af('logout','로그아웃')?><?php endif;?></header>
-<?php if($u):?><nav><?php $menus=$admin?['dashboard'=>'대시보드','guard'=>'단속등록','history'=>'단속내역','vehicles'=>'차량관리','restrictions'=>'출입제한','appeals'=>'이의신청','messages'=>'알림톡','users'=>'계정관리','settings'=>'설정','password'=>'비밀번호']:['guard'=>'단속등록','history'=>'내 단속내역','password'=>'비밀번호'];foreach($menus as $k=>$label):?><a class="<?=$k===$p?'active':''?>" href="index.php?p=<?=$k?>"><?=e($label)?></a><?php endforeach;?></nav><?php endif;?>
+<?php if($u):?><nav><?php $menus=$admin?['dashboard'=>'대시보드','guard'=>'단속등록','history'=>'단속내역','vehicles'=>'차량관리','restrictions'=>'출입제한','appeals'=>'이의신청','messages'=>'알림톡','users'=>'계정관리','settings'=>'설정','password'=>'비밀번호']:['guard'=>'단속등록','history'=>'내 단속내역','password'=>'비밀번호'];foreach($menus as $k=>$label):?><a class="<?=$k===$p?'active':''?>" href="index.php?p=<?=$k?>"><?=e($label)?></a><?php endforeach;?><button type="button" class="ghost compact" data-pilot-open>📖 이용안내</button></nav><?php endif;?>
 <main class="<?=in_array($p,['login','guard','password'],true)?'narrow':''?>"><?php if($err):?><div class="alert error"><?=e($err)?></div><?php endif;?><?php if($f=flash()):?><div class="alert"><?=e($f)?></div><?php endif;?>
 <?php if($p==='login'):?>
-<section class="panel"><h1>로그인</h1><p class="muted">관리사무소 및 경비원 계정</p><form method="post"><?=csrf_form('login')?><label>아이디<input name="username" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><button class="full">로그인</button></form></section>
+<section class="panel"><h1>로그인</h1><p class="muted">관리사무소 및 경비원 계정</p><form method="post"><?=csrf_form('login')?><label>아이디<input name="username" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><button class="full">로그인</button></form><button type="button" class="ghost full" data-pilot-open style="margin-top:10px">📖 파일럿 운영 이용안내</button></section>
 <?php elseif($p==='password'):?>
 <section class="panel"><h1>비밀번호 변경</h1><form method="post"><?=csrf_form('password')?><label>현재 비밀번호<input type="password" name="old_password" autocomplete="current-password" required></label><label>새 비밀번호 (영문·숫자 포함 8자리)<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9])[\x21-\x7E]{8}" title="영문과 숫자를 포함한 8자리" required></label><p class="muted">영문과 숫자를 반드시 포함하세요. 특수문자는 선택사항입니다.</p><button>변경</button></form></section>
 <?php elseif($p==='guard'): $s=settings();$ocrPath=$privateDir.'/parking_ocr.php';$ocrOpt=is_file($ocrPath)?require $ocrPath:[];$cloudOcr=is_array($ocrOpt)&&($ocrOpt['enabled']??false)===true;unset($ocrOpt);?>
@@ -269,4 +297,55 @@ $ocrMethod=['auto'=>'OCR 자동 입력','corrected'=>'직접 수정 / 보정','m
 <section class="panel"><h2>관리자 알림톡 설정</h2><form method="post"><?=csrf_form('admin_notice_save')?><label>관리자 수신번호 (최대 5명)<textarea name="admin_phones" rows="4" placeholder="01012345678&#10;01023456789"><?=e(implode("\n",$an['phones']))?></textarea><span class="muted">한 줄에 한 번호씩 입력하세요. 중복번호는 자동 제거됩니다.</span></label><label><input type="checkbox" name="admin_threshold" value="1" <?=$an['admin_threshold']?'checked':''?>> 누적 기준 도달 / 출입제한 신규 검토 대상</label><p class="muted">템플릿: <?=empty($ac['templates']['admin_threshold'])?'미설정':'코드 설정됨'?></p><label><input type="checkbox" name="admin_appeal" value="1" <?=$an['admin_appeal']?'checked':''?>> 차주 이의신청 접수</label><p class="muted">템플릿: <?=empty($ac['templates']['admin_appeal'])?'미설정':'코드 설정됨'?></p><button>관리자 알림 설정 저장</button> <a class="btn ghost" href="?p=messages">알림톡 테스트 / 발송내역</a><p class="muted">승인된 템플릿코드를 private_config에 등록한 다음 알림을 활성화하세요. 새로 발생하는 건부터 발송되며 사유·사진은 관리자 로그인 후 확인합니다.</p></form></section>
 <div class="split"><?php foreach(['type'=>'위반유형','location'=>'단속장소'] as $kind=>$label):$table=$kind==='type'?'park_violation_types':'park_locations';?><section class="panel"><h2><?=$label?> 관리</h2><?php foreach(array_merge(all("SELECT * FROM $table ORDER BY id"),[['id'=>0,'name'=>'','active'=>1,'needs_memo'=>0]]) as $r):?><form class="listline" method="post"><?=csrf_form('lookup_save')?><?=hid('kind',$kind)?><?=hid('id',$r['id'])?><label><?=$r['id']?'명칭 수정':'새 항목'?><input name="name" required value="<?=e($r['name'])?>"></label><label><input type="checkbox" name="active" value="1" <?=$r['active']?'checked':''?>>활성</label><?php if($kind==='type'):?><label><input type="checkbox" name="needs_memo" value="1" <?=!empty($r['needs_memo'])?'checked':''?>>사유 필수</label><?php endif;?><button class="compact ghost">저장</button></form><?php endforeach;?></section><?php endforeach;?></div>
 <?php else:?><section class="panel">페이지를 찾을 수 없습니다.</section><?php endif;?>
-</main><footer>스마트 주차관리 · v1.9 · 운영 전 시범검증 권장</footer></body></html>
+</main><footer>스마트 주차관리 · v1.9.5 · 파일럿 운영</footer>
+<?php /* Versioned pilot guide; auto-open only on the signed-in landing screens. */ ?>
+<dialog id="parking-pilot" aria-labelledby="parking-pilot-title" aria-describedby="parking-pilot-intro" data-auto="<?=($u&&in_array($p,['dashboard','guard'],true)&&!$err)?'1':'0'?>" data-scope="<?=e((string)($u['id']??'guest'))?>">
+ <div class="pilot-heading">
+  <div><span class="pilot-tag">🚗 파일럿 운영</span><h2 id="parking-pilot-title">스마트 주차관리 이용안내</h2></div>
+  <button type="button" class="pilot-x" data-pilot-close aria-label="안내 닫기">✕</button>
+ </div>
+ <div class="pilot-content">
+  <p id="parking-pilot-intro">아파트의 안전하고 쾌적한 주차환경을 위해 스마트 주차관리 시스템을 시범 운영합니다.</p>
+  <h3>단속등록 방법</h3>
+  <ol class="pilot-steps">
+   <li><span class="pilot-step-no" aria-hidden="true">1</span><div><strong>번호판 사진 촬영</strong><p>번호판만 크고 선명하게 촬영하거나 기존 사진을 선택하세요. OCR 자동 인식 후 실제 번호판과 비교하고, 다르면 직접 수정하세요.</p></div></li>
+   <li><span class="pilot-step-no" aria-hidden="true">2</span><div><strong>위반현장 사진 촬영</strong><p>차량 전체와 위반 위치가 보이도록 촬영하세요. 기존 사진도 선택할 수 있습니다. 필요하면 ③ 추가 증거사진을 1장 등록하세요.</p></div></li>
+   <li><span class="pilot-step-no" aria-hidden="true">3</span><div><strong>위반종류와 장소 선택</strong><p>위반종류, 단속장소를 선택하고 필요한 경우 특이사항을 입력하세요. 기타 위반은 사유를 입력해야 합니다.</p></div></li>
+   <li><span class="pilot-step-no" aria-hidden="true">4</span><div><strong>확인 후 단속 등록</strong><p>차량번호와 위반내용을 다시 확인하고 <b>단속 등록 및 알림톡 요청</b> 버튼을 누르세요. 등록된 차주 연락처가 있으면 알림톡이 요청됩니다.</p></div></li>
+  </ol>
+  <aside class="pilot-note"><strong>시범운영 중 유의사항</strong><ul><li>테스트가 필요한 경우 관리사무소와 협의된 테스트 차량을 이용하세요.</li><li>번호판과 사진, 위반내용을 반드시 확인하고 동일 건을 중복 등록하지 마세요.</li><li>누적 위반 시 관리자가 출입제한 여부를 별도로 판단합니다.</li><li>오류나 불편사항은 관리사무소에 전달해 주세요.</li></ul></aside>
+ </div>
+ <div class="pilot-footer">
+  <?php if($u):?><label class="pilot-hide"><input type="checkbox" id="pilot-hide-today"> 오늘 하루 보지 않기</label><?php endif;?>
+  <div class="pilot-actions">
+   <button type="button" class="ghost" data-pilot-close>닫기</button>
+   <?php if($u&&$p!=='guard'):?><a class="btn" href="index.php?p=guard" data-pilot-go>단속등록 바로가기</a><?php else:?><button type="button" data-pilot-close>확인</button><?php endif;?>
+  </div>
+ </div>
+</dialog>
+<script>
+(() => {
+ const dialog = document.getElementById('parking-pilot');
+ if (!dialog || typeof dialog.showModal !== 'function') return;
+ const day = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const key = 'parking-pilot-v1.9.5-' + dialog.dataset.scope;
+ const read = (type) => {try{return window[type].getItem(key);}catch{return null;}};
+ const write = (type,value) => {try{window[type].setItem(key,value);}catch{}};
+ const hide = document.getElementById('pilot-hide-today');
+ const persist = () => {
+   write('sessionStorage', day());
+   if(hide && hide.checked) write('localStorage', day());
+ };
+ const show = () => {
+   if (dialog.open) return;
+   if(hide) hide.checked=read('localStorage')===day();
+   dialog.showModal();
+ };
+ document.querySelectorAll('[data-pilot-open]').forEach(button => button.addEventListener('click',show));
+ dialog.querySelectorAll('[data-pilot-close]').forEach(button => button.addEventListener('click',() => {persist();dialog.close();}));
+ dialog.addEventListener('cancel',() => persist());
+ dialog.querySelectorAll('[data-pilot-go]').forEach(link => link.addEventListener('click',persist));
+ if(dialog.dataset.auto==='1' && read('sessionStorage')!==day() && read('localStorage')!==day()) show();
+})();
+</script>
+</body></html>
