@@ -180,6 +180,16 @@
         outline: 3px solid #5989db;
         outline-offset: 2px;
       }
+      .important {
+        border-color: #e9b6b6;
+      }
+      .important .q,
+      .warning {
+        color: #b91c1c;
+      }
+      .important[open] summary {
+        background: #fff5f5;
+      }
     </style>
   </head>
   <body>
@@ -223,8 +233,9 @@
             ><span class="arrow" aria-hidden="true">⌄</span>
           </summary>
           <div class="answer">
-            매일 오전 7시~오후10시까지는 바로 응대가 가능하지만 그외 시간은 응대가 어렵습니다. 
-            승인시간초과로 거절(취소)되는 경우 상기 시간대에 다시 신청해 주세요.<br>
+            매일 오전 7시~오후10시까지는 바로 응대가 가능하지만 그외 시간은
+            응대가 어렵습니다. 승인시간초과로 거절(취소)되는 경우 상기 시간대에
+            다시 신청해 주세요.<br />
             당일 예약도 가능하나, 가급적 이용일 최소 하루 전까지 예약해 주세요.
             차주가 차량을 이용 중인 경우대여가 어려울 수 있습니다.
           </div>
@@ -298,6 +309,25 @@
             불가합니다.
           </div>
         </details>
+        <details class="important">
+          <summary>
+            <span class="q">Q</span
+            ><span>차량 성능 테스트 목적으로 대여할 수 있나요?</span
+            ><span class="arrow" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="answer">
+            <strong class="warning"
+              >⚠️ 안전 운행과 차량 컨디션 유지를 위해 성능 테스트 목적의 대여는
+              사양합니다.</strong
+            ><br />✔ 제로백(급가속) 테스트 및 런치 컨트롤(Insane 모드 등 고성능
+            가속 기능) 사용 제한<br />✔ 과속, 급제동, 급선회 등 난폭·가혹 주행
+            금지<br />✔ 서킷(트랙) 주행 및 레이싱 목적 대여 불가<br /><strong
+              class="warning"
+              >※ 차량 최고속도는 170km/h로 제한되어 있습니다. 반드시 도로별 법정
+              제한속도를 준수해 주세요.</strong
+            >
+          </div>
+        </details>
       </section>
       <section data-group="2">
         <h2>🔑 차량 이용</h2>
@@ -313,6 +343,32 @@
               href="https://www.youtube.com/watch?v=5AK9S3niLTk"
               >테슬라 사용법 영상 보기 ↗</a
             >
+          </div>
+        </details>
+        <details>
+          <summary>
+            <span class="q">Q</span
+            ><span>테슬라 AI 그록(Grok)은 어떻게 활용하나요?</span
+            ><span class="arrow" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="answer">
+            운전대 우측 하단 버튼을 눌러 AI 그록을 호출할 수 있습니다.<br />✔
+            차량 매뉴얼 및 기능에 관한 질문, 내비게이션(네비게이션) 목적지 설정
+            등에 활용할 수 있습니다.<br />✔ 지원 기능은 차량 소프트웨어 버전에
+            따라 달라질 수 있습니다.
+          </div>
+        </details>
+        <details>
+          <summary>
+            <span class="q">Q</span
+            ><span>모델 3 하이랜드 퍼포먼스 이용 시 주의사항은?</span
+            ><span class="arrow" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="answer">
+            ✔ 낮은 차체로 인해 지하주차장 진출입로, 과속방지턱 및 경사로에서는
+            서행해 주세요.<br />✔ 프레임리스 창문이 적용된 차량으로, 문을 열고
+            닫을 때 반드시 손잡이를 이용해 주세요.<br />✔ 창문 유리를 직접
+            잡거나 무리한 힘을 가하면 유리 및 관련 부품이 손상될 수 있습니다.
           </div>
         </details>
         <details>
@@ -465,9 +521,9 @@
             ><span class="arrow" aria-hidden="true">⌄</span>
           </summary>
           <div class="answer">
-            안내 자료 기준 모델 Y 주니퍼 프리미엄 RWD(EAP 탑재)와 모델 3 하이랜드
-            퍼포먼스 AWD가 등록되어 있으며, 이용일정에 따라 대여 가능합니다. 
-            🔎보다 더 자세한 내용은 아래 버튼에서 확인해 주세요.<a
+            안내 자료 기준 모델 Y 주니퍼 프리미엄 RWD(EAP 탑재)와 모델 3
+            하이랜드 퍼포먼스 AWD가 등록되어 있으며, 이용일정에 따라 대여
+            가능합니다. 🔎보다 더 자세한 내용은 아래 버튼에서 확인해 주세요.<a
               class="link"
               href="https://seolpro.github.io/home/app/car_TSLA.html"
               >공유차량 확인하기 ↗</a
@@ -480,9 +536,10 @@
             ><span class="arrow" aria-hidden="true">⌄</span>
           </summary>
           <div class="answer">
-           ☑️모델 Y 주니퍼:  3M 크리스탈 및 세라믹 라인으로 시공했습니다. 
-            전면 크리스탈 투과율39%, 측·후면 세라믹 투과율 19%입니다.<br>
-           ☑️모델3 하이랜드 퍼포먼스: 버텍스 프리미엄 900으로 시공(전,후 30%, 양측면15%) 
+            ☑️모델 Y 주니퍼: 3M 크리스탈 및 세라믹 라인으로 시공했습니다. 전면
+            크리스탈 투과율39%, 측·후면 세라믹 투과율 19%입니다.<br />
+            ☑️모델3 하이랜드 퍼포먼스: 버텍스 프리미엄 900으로 시공(전,후 30%,
+            양측면15%)
           </div>
         </details>
         <details>
